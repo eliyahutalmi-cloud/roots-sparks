@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roots – Daily Sparks Scavenger Hunt</title>
+  <style>
+    :root{
+      --bg:#0b1020;--card:#121935;--ink:#e8ecff;--muted:#b8c0ff;--accent:#7aa2ff;--good:#63d29a;--warn:#ffb86c;--bad:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,"Apple Color Emoji","Segoe UI Emoji";background:linear-gradient(160deg,#0b1020 0%, #0d1835 50%, #091327 100%);color:var(--ink)}
+    .wrap{max-width:960px;margin:0 auto;padding:32px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+    .logo{width:42px;height:42px;border-radius:12px;background:radial-gradient(circle at 30% 30%,#95b4ff,transparent 40%),radial-gradient(circle at 70% 60%,#7fffd4,transparent 45%),linear-gradient(135deg,#1f2b4d,#0e1530);box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.06)}
+    h1{font-size:1.4rem;margin:0}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+    .grid{display:grid;grid-template-columns:1fr;gap:18px}
+    @media(min-width:880px){.grid{grid-template-columns:2fr 1fr}}
+    .titlebar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--muted)}
+    .pill{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.12);padding:6px 10px;border-radius:999px;font-size:.82rem;color:var(--muted)}
+    .spark{font-size:1.1rem;line-height:1.6}
+    .input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:var(--ink);font-size:1rem;outline:none}
+    .btn{appearance:none;border:0;border-radius:12px;padding:12px 14px;background:linear-gradient(135deg,#6fa7ff,#6ad6ff);color:#0b1020;font-weight:700;cursor:pointer;box-shadow:0 10px 24px rgba(82,140,255,.35)}
+    .btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+    .sub{font-size:.92rem;color:var(--muted)}
+    .status{margin-top:10px;font-size:.95rem}
+    .ok{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+    details{border:1px dashed rgba(255,255,255,.14);border-radius:14px;padding:12px}
+    summary{cursor:pointer;color:var(--muted)}
+    .small{font-size:.85rem;color:var(--muted)}
+    .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+    .chip{padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);text-align:center}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Roots – Daily Sparks Scavenger Hunt</h1>
+        <div class="sub">Unlock one Spark per day by entering your response. Finish today → tomorrow's Spark unlocks at <span id="unlockTime">7:00 AM</span>.</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-live="polite">
+        <div class="titlebar">
+          <div class="pill"><strong>Day <span id="dayIdx">1</span></strong> of <span id="totalDays">30</span></div>
+          <div class="pill"><span id="lockState">Unlocked</span></div>
+        </div>
+        <div class="spark" id="sparkText"></div>
+        <div class="sub" id="hintText" style="margin-top:10px;"></div>
+        <div style="height:10px"></div>
+        <label class="sub" for="answer">Type your answer / reflection:</label>
+        <input id="answer" class="input" placeholder="Enter your answer here" autocomplete="off" />
+        <div style="height:10px"></div>
+        <button id="submitBtn" class="btn">Submit</button>
+        <div class="status" id="statusMsg"></div>
+        <div style="height:12px"></div>
+        <details>
+          <summary>Having trouble?</summary>
+          <div class="small" id="criteriaHelp" style="margin-top:8px"></div>
+        </details>
+      </section>
+
+      <aside class="card">
+        <div class="titlebar"><div class="pill">Progress</div></div>
+        <div class="small">Completed days:</div>
+        <div id="progress" class="list" style="margin-top:8px"></div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.12);margin:16px 0" />
+        <div class="small">Teacher controls</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="adminCode" class="input" placeholder="Enter teacher code" />
+          <button id="unlockBtn" class="btn">Force Unlock</button>
+        </div>
+        <div style="height:8px"></div>
+        <button id="resetBtn" class="btn" style="background:linear-gradient(135deg,#ff9f7a,#ffc36a)">Reset Progress</button>
+        <div class="small" style="margin-top:8px">Note: All progress is saved <strong>locally on this device</strong> (no accounts). Share this file with students/parents to run at home, or screen-share in Zoom to complete together.</div>
+      </aside>
+    </div>
+
+    <section class="card" style="margin-top:18px">
+      <div class="titlebar"><div class="pill">How it works</div></div>
+      <ol class="small">
+        <li>Complete today’s Spark by submitting an answer that matches the criteria.</li>
+        <li>Once accepted, the next Spark unlocks <strong>tomorrow at 7:00 AM</strong> (device local time).</li>
+        <li>Teacher can override the lock with a code if needed.</li>
+      </ol>
+      <div class="small">Tip: You can customize Sparks or the unlock time inside this file. Look for the <span class="mono">CONFIG</span> section in the code.</div>
+    </section>
+  </div>
+
+  <script>
+    // =============================
+    // CONFIG – customize here
+    // =============================
+    const CONFIG = {
+      totalDays: 30,
+      unlockHour: 7, // 7 AM next day
+      teacherCode: "ROOTS-5786", // change this
+      // Validation types: 'minChars', 'keywordAny', 'exact', 'numberMin', 'yesNo'
+      sparks: [
+        {
+          text: "🔍 *System Scan:* Find one moment today where you can choose patience over impulse. What did you do?",
+          hint: "Describe the moment and your choice.",
+          criteria: { type: 'minChars', value: 40 }
+        },
+        {
+          text: "🧭 *Direction Check:* Give someone guidance today without telling them what to do. What question did you ask?",
+          hint: "Start with ‘I asked…’ or ‘My question was…’.",
+          criteria: { type: 'keywordAny', words: ["asked","question","how","what","could"] }
+        },
+        {
+          text: "🕯️ *Hidden Light:* Do a kindness anonymously. What did you do (no names)?",
+          hint: "No names needed—just the action.",
+          criteria: { type: 'minChars', value: 30 }
+        },
+        {
+          text: "⏸️ *Restriction Move:* Pause for 3 breaths before a reaction. What changed after the pause?",
+          hint: "Mention at least one change.",
+          criteria: { type: 'keywordAny', words: ["calm","different","change","better","choice","pause"] }
+        },
+        {
+          text: "🎯 *Aim True:* Set one intention for today that aligns with being your best self. What is it?",
+          hint: "Use ‘I intend to…’.",
+          criteria: { type: 'keywordAny', words: ["intend","intention","today I","I will"] }
+        },
+        {
+          text: "🛡️ *Gossip Guard:* Redirect one negative convo. How did you steer it?",
+          hint: "Describe your tactic.",
+          criteria: { type: 'minChars', value: 30 }
+        },
+        {
+          text: "🌱 *Tiny Upgrade:* Pick a tiny habit to improve (1% better). What’s the habit and first step?",
+          hint: "Name habit + first step.",
+          criteria: { type: 'keywordAny', words: ["step","start","first","begin","habit"] }
+        },
+        {
+          text: "🧩 *Certainty Puzzle:* Something didn’t go your way. How did you practice certainty anyway?",
+          hint: "Describe your certainty move.",
+          criteria: { type: 'minChars', value: 40 }
+        },
+        {
+          text: "🔄 *Upgrade Loop:* Turn one complaint into a constructive request. What did you ask for instead?",
+          hint: "Use ‘Instead, I asked…’.",
+          criteria: { type: 'keywordAny', words: ["instead","asked","request","could we","can we"] }
+        },
+        {
+          text: "🤝 *Bridge Builder:* Include someone who was left out. What did you do to bring them in?",
+          hint: "Describe the bridge you built.",
+          criteria: { type: 'minChars', value: 35 }
+        },
+        {
+          text: "🗺️ *Map the Lesson:* What lesson did you learn from a small mistake today?",
+          hint: "Name the mistake + the lesson.",
+          criteria: { type: 'keywordAny', words: ["learned","lesson","next time","mistake"] }
+        },
+        {
+          text: "💡 *Light Switch:* Pay a real compliment. What did you notice?",
+          hint: "Keep it specific.",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🧠 *Mind Hacker:* Catch a limiting thought and rewrite it. What’s the new script?",
+          hint: "Use ‘Instead, I’ll…’.",
+          criteria: { type: 'keywordAny', words: ["instead","I will","I’ll","rewrite","new"] }
+        },
+        {
+          text: "📶 *Signal Boost:* Who did you encourage today and how?",
+          hint: "What words did you use?",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🌊 *Ride the Wave:* When a feeling got strong, how did you surf it without wiping out?",
+          hint: "Name the feeling + your surf move.",
+          criteria: { type: 'keywordAny', words: ["feeling","I felt","breathe","pause","name it"] }
+        },
+        {
+          text: "🔐 *Guard the Gate:* Choose one screen habit to limit today. How did it go?",
+          hint: "Name the limit + result.",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🧭 *Yesod Connection:* Strengthen one relationship with a tiny action. What did you do?",
+          hint: "Think text, help, listen, invite…",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🏗️ *Malchut Move:* Take ownership of one small task and finish it. What was it?",
+          hint: "Name the task + completion.",
+          criteria: { type: 'keywordAny', words: ["finished","done","completed","I did"] }
+        },
+        {
+          text: "🕊️ *Peace Patch:* Make peace with a small annoyance. What did you tell yourself?",
+          hint: "Share the self-talk.",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🎁 *Hidden Gift:* Thank someone who’s usually unnoticed. What did you say?",
+          hint: "Be specific about the role.",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🌄 *First Light:* Start your morning with one mindful minute. What did you focus on?",
+          hint: "Breath, gratitude, intention…",
+          criteria: { type: 'keywordAny', words: ["breath","gratitude","intention","focus"] }
+        },
+        {
+          text: "🧯 *Spark Stopper:* Interrupt one rumor or gossip gently. What words did you choose?",
+          hint: "Share the wording.",
+          criteria: { type: 'minChars', value: 30 }
+        },
+        {
+          text: "📜 *Ancient Echo:* Share a wisdom line you like (from any text) and why it matters today.",
+          hint: "Quote + why it matters.",
+          criteria: { type: 'minChars', value: 40 }
+        },
+        {
+          text: "🛰️ *Signal Check:* When you felt ignored, how did you stay connected to your worth?",
+          hint: "Describe your reminder.",
+          criteria: { type: 'keywordAny', words: ["worth","value","remind","I am"] }
+        },
+        {
+          text: "🧰 *Tool Test:* Try a new tool: 4-7-8 breathing, box breathing, or labeling feelings. What happened?",
+          hint: "Name the tool + effect.",
+          criteria: { type: 'keywordAny', words: ["breath","4-7-8","box","label","calm"] }
+        },
+        {
+          text: "🚪 *Door Open:* Hold space for someone else to share first. What did you learn?",
+          hint: "Write one sentence about what you learned.",
+          criteria: { type: 'minChars', value: 20 }
+        },
+        {
+          text: "🧭 *Tikkun Track:* Notice a repeat challenge this week. What pattern do you see?",
+          hint: "Name the pattern.",
+          criteria: { type: 'minChars', value: 30 }
+        },
+        {
+          text: "🌟 *Blessing Beam:* Send a silent blessing to someone you saw today. For who and why? (No names)",
+          hint: "Describe without names.",
+          criteria: { type: 'minChars', value: 25 }
+        },
+        {
+          text: "🔧 *1% Repair:* Apologize for something small. What words did you use?",
+          hint: "Share your wording.",
+          criteria: { type: 'keywordAny', words: ["sorry","apologize","I was","I’m","I am"] }
+        },
+        {
+          text: "🛰️ *Signal to Self:* Write one line you want to remember on hard days.",
+          hint: "A short mantra.",
+          criteria: { type: 'minChars', value: 12 }
+        },
+        {
+          text: "🌈 *Gratitude Glitch Fix:* List three good things that happened today.",
+          hint: "Type 3 things separated by commas.",
+          criteria: { type: 'numberMin', value: 3 } // counts comma-separated items
+        }
+      ]
+    };
+
+    // =============================
+    // Storage helpers
+    // =============================
+    const KEY = 'roots_sparks_progress_v1';
+    function loadState(){
+      try{ return JSON.parse(localStorage.getItem(KEY)) || { day:1, completions:{}, nextUnlock:null }; }catch{ return { day:1, completions:{}, nextUnlock:null }; }
+    }
+    function saveState(state){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    // =============================
+    // Time helpers
+    // =============================
+    function formatTime(ts){
+      const d = new Date(ts);
+      return d.toLocaleString([], {hour:'2-digit', minute:'2-digit'});
+    }
+    function nextMorningAt(hour){
+      const now = new Date();
+      const next = new Date(now);
+      next.setDate(now.getDate()+1);
+      next.setHours(hour,0,0,0);
+      return next.getTime();
+    }
+
+    // =============================
+    // Validation engine
+    // =============================
+    function validateAnswer(answer, criteria){
+      const a = (answer||'').trim();
+      if(!a) return {ok:false, msg:"Please enter an answer."};
+      switch(criteria.type){
+        case 'minChars':
+          return a.length >= criteria.value ? {ok:true} : {ok:false, msg:`Write at least ${criteria.value} characters.`};
+        case 'keywordAny':{
+          const ok = criteria.words.some(w => a.toLowerCase().includes(w.toLowerCase()));
+          return ok ? {ok:true} : {ok:false, msg:`Try to include one of these words: ${criteria.words.join(', ')}`};
+        }
+        case 'exact':{
+          const ok = a.toLowerCase() === String(criteria.value).toLowerCase();
+          return ok ? {ok:true} : {ok:false, msg:"That doesn't match. Try again."};
+        }
+        case 'numberMin':{
+          // Count comma-separated items
+          const parts = a.split(',').map(s=>s.trim()).filter(Boolean);
+          return parts.length >= criteria.value ? {ok:true} : {ok:false, msg:`List at least ${criteria.value} items, separated by commas.`};
+        }
+        case 'yesNo':{
+          const ok = /^(yes|y|no|n)$/i.test(a);
+          return ok ? {ok:true} : {ok:false, msg:"Answer yes or no."};
+        }
+        default:
+          return {ok:true};
+      }
+    }
+
+    // =============================
+    // UI logic
+    // =============================
+    const els = {
+      dayIdx: document.getElementById('dayIdx'),
+      totalDays: document.getElementById('totalDays'),
+      lockState: document.getElementById('lockState'),
+      sparkText: document.getElementById('sparkText'),
+      hintText: document.getElementById('hintText'),
+      answer: document.getElementById('answer'),
+      submitBtn: document.getElementById('submitBtn'),
+      statusMsg: document.getElementById('statusMsg'),
+      criteriaHelp: document.getElementById('criteriaHelp'),
+      progress: document.getElementById('progress'),
+      adminCode: document.getElementById('adminCode'),
+      unlockBtn: document.getElementById('unlockBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      unlockTime: document.getElementById('unlockTime'),
+    };
+
+    function renderProgress(state){
+      els.progress.innerHTML = '';
+      for(let i=1;i<=CONFIG.totalDays;i++){
+        const done = !!state.completions[i];
+        const div = document.createElement('div');
+        div.className = 'chip';
+        div.textContent = done ? `Day ${i} ✓` : `Day ${i}`;
+        els.progress.appendChild(div);
+      }
+    }
+
+    function setLockedUI(locked, nextTs){
+      els.answer.disabled = locked; els.submitBtn.disabled = locked;
+      if(locked){
+        const dt = new Date(nextTs);
+        const when = dt.toLocaleString([], { weekday:'short', month:'short', day:'numeric'})+` at ${dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+        els.lockState.textContent = `Locked until ${when}`;
+      }else{
+        els.lockState.textContent = 'Unlocked';
+      }
+    }
+
+    function render(){
+      const state = loadState();
+      els.totalDays.textContent = CONFIG.totalDays;
+      const day = Math.min(state.day, CONFIG.totalDays);
+      els.dayIdx.textContent = day;
+      const current = CONFIG.sparks[day-1];
+      els.sparkText.innerHTML = current.text;
+      els.hintText.textContent = current.hint || '';
+      els.criteriaHelp.textContent = `Criteria: ${JSON.stringify(current.criteria)}`;
+
+      const locked = !!(state.nextUnlock && Date.now() < state.nextUnlock && state.completions[day]);
+      setLockedUI(locked, state.nextUnlock);
+      renderProgress(state);
+      els.unlockTime.textContent = `${String(CONFIG.unlockHour).padStart(2,'0')}:00`;
+    }
+
+    function completeToday(){
+      const state = loadState();
+      const day = state.day;
+      state.completions[day] = { ts: Date.now() };
+      state.nextUnlock = nextMorningAt(CONFIG.unlockHour);
+      // Move to next day but lock until next morning
+      if(day < CONFIG.totalDays){ state.day = day + 1; }
+      saveState(state);
+      render();
+      els.statusMsg.innerHTML = `<span class="ok">Nice! Come back tomorrow to unlock the next Spark.</span>`;
+    }
+
+    // Event listeners
+    els.submitBtn.addEventListener('click', ()=>{
+      const state = loadState();
+      const day = Math.min(state.day, CONFIG.totalDays);
+      const current = CONFIG.sparks[day-1];
+      const ans = els.answer.value;
+      const result = validateAnswer(ans, current.criteria || {type:'minChars', value:10});
+      if(result.ok){ completeToday(); els.answer.value=''; }
+      else{ els.statusMsg.innerHTML = `<span class="warn">${result.msg}</span>`; }
+    });
+
+    els.unlockBtn.addEventListener('click', ()=>{
+      if(els.adminCode.value.trim() === CONFIG.teacherCode){
+        const state = loadState();
+        state.nextUnlock = null; // clear lock
+        saveState(state); render();
+        els.statusMsg.innerHTML = `<span class="ok">Unlocked by teacher.</span>`;
+      }else{
+        els.statusMsg.innerHTML = `<span class="bad">Wrong teacher code.</span>`;
+      }
+    });
+
+    els.resetBtn.addEventListener('click', ()=>{
+      if(confirm('Reset all local progress?')){
+        localStorage.removeItem(KEY); render();
+        els.statusMsg.textContent = '';
+      }
+    });
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
